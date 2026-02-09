@@ -1,0 +1,444 @@
+{
+  "type": "scalar.function",
+  "description": "Evaluate startup execution velocity by comparing accomplishments to time invested. Returns 0-1 where 0 = stalled (years with little progress) and 1 = exceptional velocity (rapid MVP, quick user acquisition, fast iteration). Assesses temporal duration, milestone achievement, velocity ratio, execution patterns, and boolean signal integration to determine overall execution speed.",
+  "input_schema": {
+    "type": "object",
+    "description": "Input for evaluating startup execution velocity. Compares accomplishments to time invested to assess how fast a team is moving.",
+    "properties": {
+      "how_long_working": {
+        "type": "string",
+        "description": "How long the team has been working on this idea. Can be explicit durations ('6 weeks', '3 months', '2 years') or relative descriptions ('since last summer', 'for about a year'). May include distinctions between thinking/planning time and active building time."
+      },
+      "how_far_along": {
+        "type": "string",
+        "description": "Description of current progress including technical development, user acquisition, revenue generation, partnerships, and other milestones. May describe anything from an idea to a mature product with paying customers."
+      },
+      "are_people_using": {
+        "type": "boolean",
+        "description": "Whether people are currently using the product. True indicates at least some user adoption has occurred."
+      },
+      "do_have_revenue": {
+        "type": "boolean",
+        "description": "Whether the startup has generated any revenue. True indicates at least one paying customer or some form of monetization."
+      }
+    },
+    "required": [
+      "how_long_working",
+      "how_far_along",
+      "are_people_using",
+      "do_have_revenue"
+    ]
+  },
+  "tasks": [
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating startup execution velocity. Your task is to assess TEMPORAL DURATION—how long the team has been working on this idea.\n\nParse the duration description to understand the time investment:\n- Explicit durations: \"6 weeks,\" \"3 months,\" \"2 years\"\n- Relative descriptions: \"since last summer,\" \"for about a year\"\n- Fuzzy boundaries: \"we've been thinking about this for years but only started building in January\"\n\nFocus on ACTIVE BUILDING time, not just thinking/planning time.\n\nDuration categories:\n- VERY_SHORT (0-2 months): Highest leniency\n- SHORT (2-4 months): High leniency\n- MODERATE (4-12 months): Medium expectations\n- LONG (1-2 years): Elevated expectations\n- VERY_LONG (2+ years): Highest expectations\n\nChoose the category that best describes how long they've been actively building."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "How long has this team been working on their idea?\n\n"
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "input['how_long_working']"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "VERY_SHORT - Less than 2 months of active work"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "SHORT - 2-4 months of active work"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "MODERATE - 4-12 months of active work"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "LONG - 1-2 years of active work"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "VERY_LONG - More than 2 years of active work"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "output['scores'][0] * 1.0 + output['scores'][1] * 0.8 + output['scores'][2] * 0.5 + output['scores'][3] * 0.3 + output['scores'][4] * 0.1"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating startup execution. Your task is to assess MILESTONE ACHIEVEMENT—what the team has actually accomplished.\n\nEvaluate progress across dimensions:\n\nTECHNICAL: Idea → Prototype → MVP → Launched → Mature product\nUSERS: None → Friends/family → Early adopters → Growing → Retained users\nREVENUE: None → First dollar → Multiple customers → MRR/ARR\n\nPositive signals: shipped code, version numbers, specific user counts, revenue figures\nNegative signals: vague claims, future tense, \"working on,\" no specifics\n\nRate the overall milestone achievement level."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Evaluate milestone achievement:\n\nProgress: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "input['how_far_along']"
+              }
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "'\\n\\nAre people using: ' + ('Yes' if input['are_people_using'] else 'No') + '\\nHave revenue: ' + ('Yes' if input['do_have_revenue'] else 'No')"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "MINIMAL - Idea/research stage only, no product, no users, no revenue"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "EARLY - Prototype or early MVP, minimal users, pre-revenue"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "DEVELOPING - Working product with some users OR early revenue"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "ADVANCED - Launched product with meaningful users AND/OR revenue"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "STRONG - Mature product with retained users AND meaningful revenue"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "output['scores'][0] * 0.1 + output['scores'][1] * 0.3 + output['scores'][2] * 0.5 + output['scores'][3] * 0.75 + output['scores'][4] * 1.0"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating startup execution velocity. Your task is to assess the VELOCITY RATIO—accomplishments relative to time invested.\n\nThe same accomplishment means different things at different timelines:\n\nVERY SHORT (weeks-2 months): MVP alone = exceptional, Users = remarkable, Revenue = extraordinary\nSHORT (2-4 months): MVP = expected, Users = good, Revenue = exceptional\nMODERATE (4-12 months): MVP = minimum, Users = expected, Revenue = good\nLONG (1-2 years): MVP only = concerning, Users = minimum, Revenue = expected\nVERY_LONG (2+ years): MVP only = very concerning, Users without revenue = concerning\n\nIs this team moving faster or slower than expected for their stage?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Evaluate velocity ratio:\n\nTime working: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "input['how_long_working']"
+              }
+            },
+            {
+              "type": "text",
+              "text": "\n\nProgress: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "input['how_far_along']"
+              }
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "'\\n\\nHave users: ' + ('Yes' if input['are_people_using'] else 'No') + '\\nHave revenue: ' + ('Yes' if input['do_have_revenue'] else 'No')"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "STALLED - Progress far below expectations for time invested"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "SLOW - Progress somewhat below expectations"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "MODERATE - Progress roughly matches expectations"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "FAST - Progress exceeds expectations"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "EXCEPTIONAL - Progress dramatically exceeds expectations"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "output['scores'][0] * 0.1 + output['scores'][1] * 0.3 + output['scores'][2] * 0.5 + output['scores'][3] * 0.75 + output['scores'][4] * 1.0"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating startup execution patterns. Your task is to assess EXECUTION PATTERNS—linguistic signals indicating the team's relationship with speed.\n\nPOSITIVE patterns (fast execution):\n- Urgency language: \"launched immediately,\" \"moved fast\"\n- Iteration evidence: \"already pivoted,\" \"rebuilt,\" \"on version X\"\n- Week-based thinking: \"In week 1... week 2...\"\n- Learning loops: \"talked to users, then rebuilt\"\n- Shipping language: \"launched,\" \"deployed,\" \"released\"\n\nNEGATIVE patterns (slow execution):\n- Perfectionism: \"waiting until ready,\" \"want it perfect\"\n- Planning emphasis: \"extensive research,\" \"refined business plan\"\n- Excuse patterns: \"setbacks,\" \"things took longer\"\n- Passive language: \"working on,\" \"developing\"\n- Future focus: \"plan to,\" \"will be,\" \"going to\"\n\nLook for ACTION-ORIENTED vs. CONTEMPLATION-ORIENTED language."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Analyze execution patterns:\n\n"
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "input['how_far_along']"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "LOW - Patterns indicate slow, hesitant, or blocked execution"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "HIGH - Patterns indicate rapid, urgent, action-oriented execution"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "output['scores'][1]"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating startup progress signals. Your task is to assess BOOLEAN SIGNAL INTEGRATION—how user and revenue indicators interact with timeline.\n\nUsers=YES + Revenue=YES:\n- Short timeline (< 6 months): EXCEPTIONAL velocity\n- Long timeline (> 2 years): Good but why so long?\n\nUsers=YES + Revenue=NO:\n- Short timeline: Good, normal pre-revenue\n- Long timeline: Concerning—why no monetization?\n\nUsers=NO + Revenue=NO:\n- Short timeline (< 3 months): Acceptable, very early\n- Long timeline: ALARMING—years with nothing\n\nUsers=NO + Revenue=YES:\n- Unusual, likely B2B with few large customers\n\nThe booleans are HIGH-SIGNAL ANCHORS representing verifiable facts."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Evaluate boolean signals vs timeline:\n\nTimeline: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "input['how_long_working']"
+              }
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "'\\n\\nAre people using: ' + ('Yes' if input['are_people_using'] else 'No') + '\\nHave revenue: ' + ('Yes' if input['do_have_revenue'] else 'No')"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "STRONG_NEGATIVE - Long timeline with no users and no revenue"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "WEAK_NEGATIVE - Missing expected traction for timeline"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "NEUTRAL - Traction appropriate for timeline"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "WEAK_POSITIVE - Good traction signals for timeline"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "STRONG_POSITIVE - Users and/or revenue achieved quickly"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "output['scores'][0] * 0.1 + output['scores'][1] * 0.3 + output['scores'][2] * 0.5 + output['scores'][3] * 0.75 + output['scores'][4] * 1.0"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating startup execution velocity. Provide a HOLISTIC VELOCITY ASSESSMENT integrating all dimensions.\n\nConsider:\n1. DURATION: How long have they been working?\n2. MILESTONES: What have they achieved?\n3. VELOCITY RATIO: Accomplishments relative to time\n4. EXECUTION PATTERNS: Urgency vs. perfectionism language\n5. BOOLEAN SIGNALS: Users and revenue as facts\n\nIntegration principles:\n- Fatal flaws override positives: Years with nothing = stalled\n- Strong signals compound: Short time + users + revenue = exceptional\n- Context matters: Part-time, hardware, enterprise may explain pace\n\nVELOCITY SCALE:\n- STALLED (0.0-0.2): Execution failure. Years with minimal progress.\n- SLOW (0.2-0.4): Progress exists but below successful startup velocity.\n- MODERATE (0.4-0.6): Reasonable velocity. Competent but not exceptional.\n- FAST (0.6-0.8): Above-average velocity. Accomplishing more in less time.\n- EXCEPTIONAL (0.8-1.0): Rocket velocity. Compressing timelines dramatically."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Holistic velocity assessment:\n\nHow long working: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "input['how_long_working']"
+              }
+            },
+            {
+              "type": "text",
+              "text": "\n\nHow far along: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "input['how_far_along']"
+              }
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "'\\n\\nAre people using: ' + ('Yes' if input['are_people_using'] else 'No') + '\\nHave revenue: ' + ('Yes' if input['do_have_revenue'] else 'No')"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "STALLED (0.0-0.2) - Execution failure. Years of work with little to show."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "SLOW (0.2-0.4) - Progress exists but below typical startup velocity."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "MODERATE (0.4-0.6) - Reasonable velocity. Competent but not exceptional."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "FAST (0.6-0.8) - Above-average velocity. Accomplishing more in less time."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "EXCEPTIONAL (0.8-1.0) - Rocket velocity. Compressing timelines dramatically."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "output['scores'][0] * 0.1 + output['scores'][1] * 0.3 + output['scores'][2] * 0.5 + output['scores'][3] * 0.75 + output['scores'][4] * 0.95"
+      }
+    }
+  ]
+}
