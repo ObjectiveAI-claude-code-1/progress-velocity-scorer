@@ -1,6 +1,6 @@
 {
   "type": "scalar.function",
-  "description": "Evaluate startup execution velocity by comparing accomplishments to time invested. Returns 0-1 where 0 = stalled (years with little progress) and 1 = exceptional velocity (rapid MVP, quick user acquisition, fast iteration). Assesses temporal duration, milestone achievement, velocity ratio, execution patterns, and boolean signal integration to determine overall execution speed.",
+  "description": "Evaluate startup execution velocity by comparing accomplishments to time invested. Returns 0-1 where 0 = stalled (years with little progress) and 1 = exceptional velocity (rapid MVP, users, and revenue in weeks). Assesses duration, milestones, velocity ratio, and execution patterns.",
   "input_schema": {
     "type": "object",
     "description": "Input for evaluating startup execution velocity. Compares accomplishments to time invested to assess how fast a team is moving.",
